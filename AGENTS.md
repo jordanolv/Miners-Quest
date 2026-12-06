@@ -5,14 +5,7 @@ Petit jeu mobile iOS (Expo / React Native) : un bloc apparaît, le joueur touche
 sur l'appareil. Pas de version en production connue (pas de lien App Store).
 Règles communes des workers : `/home/orca/orca-team/WORKER_RULES.md`.
 
-## ⚠️ Où est le code
-- `main` (branche par défaut) ne contient que le commit initial + ce fichier. **Tout le code de
-  l'app est sur `dev`** (dernier commit : 2024-11-22). `authentication` est une ancienne branche
-  déjà incluse dans `dev` : l'ignorer.
-- Pour travailler sur l'app : partir de `origin/dev` (`git switch -c <branche> origin/dev`) et
-  ouvrir la PR vers `dev`, sauf consigne contraire de la spec.
-
-## Stack (branche `dev`)
+## Stack
 - Expo SDK 51 (`expo ~51.0.8`), React Native 0.74.1, React 18.2, TypeScript ~5.3 (`strict`).
 - Navigation : expo-router 3.5 (routes = fichiers de `app/`, `typedRoutes` activé).
 - Stockage : `@react-native-async-storage/async-storage` (scores). Aucun backend, aucune API,
@@ -21,7 +14,7 @@ Règles communes des workers : `/home/orca/orca-team/WORKER_RULES.md`.
 - Builds natifs : EAS (`eas.json` : profils `development`, `preview`, `production`),
   bundle iOS `com.jordan.olv.minersquest`, compte Expo `jordan.olv`.
 
-## Structure (branche `dev`)
+## Structure
 - `app/_layout.tsx` : `Stack` expo-router. `app/index.tsx` : accueil (bouton « Jouer », meilleur score).
 - `app/screens/GameScreen.tsx` : toute la logique du jeu (blocs, outils, score, game over).
 - `app/data/bloc.js`, `app/data/tools.js` : définition des blocs / outils (`toolsId` relie un bloc
@@ -42,7 +35,7 @@ Règles communes des workers : `/home/orca/orca-team/WORKER_RULES.md`.
 - Commits en français, conventional commits (`feat:`, `fix:`, `docs:`, `chore:`). L'historique
   existant est en anglais libre : ne pas le reproduire.
 
-## Commandes (à lancer sur un checkout de `dev`)
+## Commandes
 - Installer : `npm ci --no-audit --no-fund --prefer-offline` (~25 s). Utiliser **npm** :
   `pnpm-lock.yaml` est périmé ; l'avertissement npm `Unknown project config "node-linker"`
   (venant de `.npmrc`) est sans effet.
@@ -72,7 +65,9 @@ Règles communes des workers : `/home/orca/orca-team/WORKER_RULES.md`.
 - Lancer tout serveur Metro sous `timeout`, noter son PID et l'arrêter en fin de tâche.
 
 ## Git et déploiement
-- Branche de base de travail : `dev` (voir plus haut). `main` = branche par défaut GitHub.
+- **Branche de base : `dev`** (choix de Jordan). Partir de `origin/dev` et ouvrir les PR vers
+  `dev`. `main` reste la branche par défaut GitHub mais ne contient que le commit initial : ne pas
+  la prendre comme base. `authentication` est une ancienne branche déjà incluse dans `dev` : l'ignorer.
 - Aucune CI (pas de `.github/workflows`), aucun déploiement automatique : un merge ne publie rien.
   Une publication passe par un build EAS + soumission TestFlight/App Store, **sur demande
   explicite de Jordan uniquement**.
@@ -82,7 +77,8 @@ Règles communes des workers : `/home/orca/orca-team/WORKER_RULES.md`.
   le garder à jour si les dépendances changent.
 
 ## Pièges connus
-- `README.md` et `main` ne reflètent pas le code : se fier à `dev`.
+- `README.md` (« IOS Game with react native ») ne documente rien : se fier à ce fichier et au code.
+- Worktree créé depuis `main` (branche par défaut) = dépôt vide : rebaser la tâche sur `origin/dev`.
 - Le mode de jeu est codé en dur (`'test'` dans `saveScore`/`getScores`).
 - Aucune machine macOS : pas de simulateur iOS ni de `expo run:ios` sur le VPS ; seuls le bundle
   JS et les builds EAS (cloud) sont vérifiables d'ici.

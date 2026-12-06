@@ -1,4 +1,3 @@
 scripts:
   setup: |
-    # main ne contient pas encore l'app (code sur dev) : n'installe que si le lockfile existe.
-    if [ -f package-lock.json ]; then npm ci --no-audit --no-fund --prefer-offline; fi
+    npm ci --no-audit --no-fund --prefer-offline
