@@ -7,6 +7,7 @@ import {
   StyleSheet,
   Image,
   ImageBackground,
+  ImageSourcePropType,
   Animated,
 } from 'react-native';
 
@@ -20,7 +21,7 @@ import { Countdown } from '~/components/Countdown';
 interface Bloc {
   id: number;
   name: string;
-  image: string;
+  image: ImageSourcePropType;
   toolsId: number;
 }
 
