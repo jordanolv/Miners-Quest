@@ -29,6 +29,8 @@ export default function GameScreen() {
   const [score, setScore] = useState(0);
   const [bestScore, setBestScore] = useState(0);
   const [countdownTimer, setCountdownTimer] = useState(10);
+  // Change à chaque partie : force le remontage du Countdown (sinon sa prop reste à 10 et il reste à 0)
+  const [round, setRound] = useState(0);
   const [gameOver, setGameOver] = useState(false);
   const [blocs, setBlocs] = useState<Bloc[]>([]);
   const [errorOccurred, setErrorOccurred] = useState(false);
@@ -79,6 +81,7 @@ export default function GameScreen() {
     setBlocs(generateBlocs(0, 100));
     setScore(0);
     setCountdownTimer(10);
+    setRound((r) => r + 1);
     console.log('Game restarted');
   };
 
@@ -117,7 +120,7 @@ export default function GameScreen() {
             <Text style={styles.scoreText}>Score</Text>
           </View>
 
-          <Countdown initialCount={countdownTimer} onEnd={handleGameOver} />
+          <Countdown key={round} initialCount={countdownTimer} onEnd={handleGameOver} />
 
           <View style={styles.scoreBlock}>
             <Text style={styles.numberText}>{bestScore}</Text>
