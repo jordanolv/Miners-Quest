@@ -1,0 +1,17 @@
+# Postgres jetable pour les tests (alternative au Postgres embarqué de `npm test`).
+#   docker compose -f docker-compose.test.yml up -d
+#   (avec MQ_TEST_PASSWORD défini dans votre shell, choisi par vous, ex. export MQ_TEST_PASSWORD=$(openssl rand -hex 12))
+#   TEST_DATABASE_URL=postgres://mq:$MQ_TEST_PASSWORD@127.0.0.1:54329/mq_test npm test
+#   docker compose -f docker-compose.test.yml down -v
+# Aucun mot de passe dans le dépôt ; port lié à la boucle locale.
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: mq
+      POSTGRES_PASSWORD: ${MQ_TEST_PASSWORD:?définir MQ_TEST_PASSWORD}
+      POSTGRES_DB: mq_test
+    ports:
+      - "127.0.0.1:54329:5432"
+    tmpfs:
+      - /var/lib/postgresql/data

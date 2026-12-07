@@ -1,0 +1,38 @@
+# Modèle pour un futur déploiement Dokploy (type « Compose »). NON déployé, aucun secret réel.
+# Les variables sont à saisir dans l'onglet Environment de Dokploy ; `:?` fait échouer le démarrage
+# si POSTGRES_PASSWORD est absent. Le domaine HTTPS (Traefik + Let's Encrypt) se configure dans
+# Dokploy (onglet Domains → service `api`, port 8787) après création du DNS. Contexte de build :
+# racine du dépôt (voir docs/classement.md). POSTGRES_PASSWORD est inséré tel quel dans DATABASE_URL :
+# choisir un secret compatible URL (ex. hexadécimal : openssl rand -hex 24).
+services:
+  api:
+    build:
+      context: ..
+      dockerfile: server/Dockerfile
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: postgres://mq:${POSTGRES_PASSWORD:?à définir dans Dokploy}@db:5432/mq
+      PORT: "8787"
+      CORS_ORIGINS: ${CORS_ORIGINS:-}
+      TRUST_PROXY: "1"
+    depends_on:
+      db:
+        condition: service_healthy
+    expose:
+      - "8787"
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: mq
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?à définir dans Dokploy}
+      POSTGRES_DB: mq
+    volumes:
+      - mq-pg-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U mq -d mq"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+volumes:
+  mq-pg-data:
