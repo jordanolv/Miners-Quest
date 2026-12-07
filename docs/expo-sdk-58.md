@@ -19,11 +19,33 @@ Contrôles à chaque palier : `expo install --fix`/`--check`, `expo-doctor`, `ts
 Sur le web, les routes sont chargées à la demande (chunks asynchrones) : hors ligne, un écran jamais ouvert
 auparavant ne peut plus s'ouvrir (le jeu local reste jouable si son écran a déjà été chargé).
 
-## Expo Go sur iPhone — théorie vs essai réel
-D'après les pages officielles Expo (changelog SDK 58, « Expo Go and the App Store », install Expo Go) :
-- SDK 58 : iOS **16.4+** minimum, Xcode 26.4+ pour compiler (iPhone récent requis côté OS).
-- Expo Go de l'App Store **ne suit pas toujours** le dernier SDK (SDK 56 et 55 y ont été en retard) ; pour un SDK sans version
-  App Store : `eas go` (build d'Expo Go vers **votre** TestFlight, nécessite un compte Apple Developer) ou TestFlight beta externe.
-  Statut App Store de SDK 58 **non confirmé** à la date de cette PR.
-- `npx expo start` + Expo Go SDK 58 : compatible en théorie (aucune dépendance native hors Expo Go : `expo-secure-store`,
-  `@react-native-async-storage` fournis par Expo Go) ; **aucun essai réel n'a été fait** (pas d'iPhone, pas de compte).
+## Expo Go sur iPhone — disponibilité, compatibilité théorique, essai réel
+**Disponibilité (vérifiée par la revue indépendante, App Store France)** : la fiche officielle
+[Expo Go sur l'App Store](https://apps.apple.com/fr/app/expo-go/id982107779) affichait, au jour de la revue,
+la version **58.0.8** ; son historique indique que **58.0.5 ajoute la prise en charge du SDK 58**. La fiche requiert
+**iOS 16.4 ou ultérieur**, ce qui correspond à l'exigence du SDK 58
+([référence SDK 58](https://docs.expo.dev/versions/v58.0.0/)). Une version compatible est donc publique sur le Store ;
+`eas go` / TestFlight ne sont qu'une alternative (version ciblée ou bêta ; abonnement Apple Developer Program requis).
+Cette disponibilité est indépendante de ce projet : c'est une vérification de la fiche, pas un essai.
+
+**Compatibilité théorique** : `expo-secure-store` et `@react-native-async-storage/async-storage` font partie d'Expo Go
+([SecureStore](https://docs.expo.dev/versions/v58.0.0/sdk/securestore/),
+[AsyncStorage](https://docs.expo.dev/versions/v58.0.0/sdk/async-storage/)) ; aucune dépendance native hors Expo Go.
+
+**Essai sur appareil : aucun.** Ni iPhone, ni installation TestFlight, ni build EAS. Les exports iOS/Android ne produisent que
+des bundles Hermes : ils ne vérifient ni la compilation native ni la lecture de données existantes par SecureStore/AsyncStorage
+sur appareil.
+
+### Étapes pour un essai sur iPhone (à faire par Jordan)
+1. Sur l'iPhone (iOS ≥ 16.4), installer ou mettre à jour **Expo Go ≥ 58.0.5** depuis l'App Store ; ouvrir Expo Go et se connecter
+   avec le **même compte Expo** que dans la CLI
+   ([guide](https://docs.expo.dev/get-started/set-up-your-environment/?device=physical&mode=expo-go&platform=ios)).
+2. Sur l'ordinateur : `npm ci` puis `npx expo start` (iPhone et ordinateur sur le même réseau, ou `--tunnel`), scanner le QR code
+   avec l'appareil photo.
+3. Vérifier : accueil, **Jouer**, une manche jusqu'au Game Over, **Restart** (le compte repart à 10), record affiché à l'accueil
+   au retour, fermeture/réouverture de l'appli (le record local est conservé).
+4. Classement (optionnel) : lancer l'API de test (`cd server && npm ci && npm run dev:disposable`) et démarrer l'appli avec
+   `EXPO_PUBLIC_API_URL=http://<IP-du-Mac-ou-PC>:8787 npx expo start --clear` (HTTP en clair sur le réseau local : à valider dans
+   Expo Go ; sinon utiliser un tunnel HTTPS) ; créer un pseudo, jouer une manche classée, vérifier rang et Classement, puis couper
+   le réseau pour vérifier le message « Classement indisponible » et « Jouer hors classement ».
+5. Noter tout écart (clavier, zones tactiles, SecureStore) : seuls ces essais valident le natif.
