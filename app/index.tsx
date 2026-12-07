@@ -5,6 +5,7 @@ import { Link, useFocusEffect } from 'expo-router';
 import { Button } from '~/components/Button';
 import { Container } from '~/components/Container';
 import { ScreenContent } from '~/components/ScreenContent';
+import { rankedEnabled } from '~/app/ranked/config';
 import { getScores } from '~/app/utils/scoreManager'; // Assurez-vous que le chemin est correct
 
 export default function Home() {
@@ -29,6 +30,17 @@ export default function Home() {
       <Link href={{ pathname: '/screens/GameScreen', params: { name: 'Dan' } }} asChild>
         <Button title="Jouer" />
       </Link>
+
+      {rankedEnabled ? (
+        <>
+          <Link href="/screens/RankedGame" asChild>
+            <Button title="Partie classée" />
+          </Link>
+          <Link href="/screens/Leaderboard" asChild>
+            <Button title="Classement" />
+          </Link>
+        </>
+      ) : null}
 
       <Text style={styles.score}>Meilleur Score: {bestScore}</Text>
     </Container>

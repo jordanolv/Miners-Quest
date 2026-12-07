@@ -43,3 +43,8 @@ android
 package-lock.json
 yarn.lock
 package-lock.json
+
+# Variables d'environnement locales (jamais commitées ; seuls les .env.example le sont)
+.env
+.env.*
+!.env.example
