@@ -250,6 +250,26 @@ describe('API classement', () => {
     expect(((await lim.json()) as { entries: unknown[] }).entries).toHaveLength(1);
   });
 
+  it('égalité parfaite (même score, même instant) : même rang dans le classement, /me et la soumission', async () => {
+    const a = app();
+    const players: Player[] = [];
+    for (const name of ['Tie_B', 'Tie_A', 'Tie_C']) players.push(await register(a, name));
+    const instant = new Date(clock);
+    for (const p of players) {
+      const { rows } = await pool.query(
+        "INSERT INTO runs (player_id, rules_version, seed, status, score) VALUES ($1, 'ranked-v1', 1, 'submitted', 20) RETURNING id",
+        [p.playerId]
+      );
+      await pool.query("INSERT INTO best_scores VALUES ($1, 'ranked-v1', 20, $2, $3)", [p.playerId, rows[0].id, instant]);
+    }
+    const board = (await (await a.request('/leaderboard')).json()) as { entries: { rank: number; pseudo: string }[] };
+    expect(board.entries.map((e) => e.rank)).toEqual([1, 2, 3]);
+    for (const p of players) {
+      const me = (await (await a.request('/me', { headers: auth(p) })).json()) as { rank: number };
+      expect(me.rank).toBe(board.entries.find((e) => e.pseudo === p.pseudo)!.rank);
+    }
+  });
+
   it('/me : rang du joueur, 401 sans jeton', async () => {
     const a = app();
     const p = await register(a, 'MeMe');

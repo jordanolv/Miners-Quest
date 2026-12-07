@@ -265,7 +265,7 @@ export function createApp(deps: Deps) {
     const limit = Math.min(LEADERBOARD_LIMIT, Math.max(1, Number(c.req.query('limit') ?? LEADERBOARD_LIMIT) || LEADERBOARD_LIMIT));
     const { rows } = await pool.query(
       `SELECT p.pseudo, b.best,
-              row_number() OVER (ORDER BY b.best DESC, b.achieved_at ASC, p.pseudo_key ASC) AS rank
+              row_number() OVER (ORDER BY b.best DESC, b.achieved_at ASC, b.player_id ASC) AS rank
          FROM best_scores b JOIN players p ON p.id = b.player_id
         WHERE b.rules_version = $1
         ORDER BY rank LIMIT $2`,

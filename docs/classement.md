@@ -45,7 +45,7 @@ Authentification : `Authorization: Bearer <playerId>.<secret>` ; le serveur ne s
 - **Fenêtre courte** : soumission ≤ 10 s + 5 s après l'émission, sinon 410. Un journal ne peut pas
   contenir un tap postérieur au temps écoulé côté serveur (+1 s) : pas de journal précalculé soumis tout de suite.
 - Record : `INSERT … ON CONFLICT DO UPDATE … WHERE EXCLUDED.best > best_scores.best` (règle du maximum,
-  atomique). Égalité : le plus ancien passe devant.
+  atomique). Égalité : le plus ancien passe devant, puis l'identifiant interne (même ordre partout : classement, `/me`, soumission).
 - Doublons : pseudo unique **insensible à la casse** (contrainte `UNIQUE` sur `pseudo_key`, course gérée).
 - Entrées : corps ≤ 16 Ko, JSON strict (champs inconnus refusés), pseudo `[A-Za-z0-9_-]{3,16}`
   (ASCII : pas d'homoglyphes), quelques pseudos réservés.
@@ -80,7 +80,7 @@ Authentification : `Authorization: Bearer <playerId>.<secret>` ; le serveur ne s
 ## Développer et tester (sans rien installer ni déployer)
 ```bash
 cd server && npm ci
-npm test            # démarre un vrai Postgres embarqué jetable (aucune installation), 35 tests
+npm test            # démarre un vrai Postgres embarqué jetable (aucune installation), 36 tests
 npm run typecheck
 npm run dev:disposable   # API sur :8787 avec Postgres jetable, pour le client (CORS_ORIGINS=… si besoin)
 # puis, à la racine : EXPO_PUBLIC_API_URL=http://localhost:8787 npx expo start --web
