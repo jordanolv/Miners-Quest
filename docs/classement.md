@@ -10,7 +10,7 @@ app (Expo web + iOS/Android) ──HTTPS──> API TypeScript (Hono, server/) �
 ```
 - `shared/ranked.ts` : règles `ranked-v1`, générateur de blocs, rejeu d'un journal de taps.
 - `server/` : API, migrations SQL, tests, Dockerfile, modèles docker-compose.
-- `app/ranked/*`, `app/screens/RankedGame.tsx`, `app/screens/Leaderboard.tsx` : client.
+- `src/ranked/*`, `app/screens/RankedGame.tsx`, `app/screens/Leaderboard.tsx` : client.
 - Le jeu local (`GameScreen`, Restart, record `test` dans `game_scores`) **n'est pas modifié**.
 
 ## Règles `ranked-v1`

@@ -5,8 +5,8 @@ import { Link, useFocusEffect } from 'expo-router';
 import { Button } from '~/components/Button';
 import { Container } from '~/components/Container';
 import { ScreenContent } from '~/components/ScreenContent';
-import { rankedEnabled } from '~/app/ranked/config';
-import { getScores } from '~/app/utils/scoreManager'; // Assurez-vous que le chemin est correct
+import { rankedEnabled } from '~/src/ranked/config';
+import { getScores } from '~/src/utils/scoreManager'; // Assurez-vous que le chemin est correct
 
 export default function Home() {
   const [bestScore, setBestScore] = useState(0);

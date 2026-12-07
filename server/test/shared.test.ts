@@ -33,8 +33,8 @@ describe('moteur partagé ranked-v1', () => {
     for (const c of counts) expect(c).toBeGreaterThan(0);
   });
 
-  it('la table des outils correspond à app/data/bloc.js', () => {
-    const src = readFileSync(new URL('../../app/data/bloc.js', import.meta.url), 'utf8');
+  it('la table des outils correspond à src/data/bloc.js', () => {
+    const src = readFileSync(new URL('../../src/data/bloc.js', import.meta.url), 'utf8');
     const tools = [...src.matchAll(/toolsId:\s*(\d+)/g)].map((m) => Number(m[1]));
     expect(tools).toEqual([...BLOC_TOOL_IDS]);
   });
