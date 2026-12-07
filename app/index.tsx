@@ -1,6 +1,6 @@
-import React, { useState, useEffect } from 'react';
+import React, { useCallback, useState } from 'react';
 import { Text, View, StyleSheet } from 'react-native';
-import { Link } from 'expo-router';
+import { Link, useFocusEffect } from 'expo-router';
 
 import { Button } from '~/components/Button';
 import { Container } from '~/components/Container';
@@ -10,16 +10,18 @@ import { getScores } from '~/app/utils/scoreManager'; // Assurez-vous que le che
 export default function Home() {
   const [bestScore, setBestScore] = useState(0);
 
-  useEffect(() => {
-    async function fetchBestScore() {
-      const scores = await getScores();
-      if (scores && scores['test']) {
-        setBestScore(scores['test']);
-      }
-    }
-
-    fetchBestScore();
-  }, []);
+  // Relit le record à chaque retour sur l'accueil (l'écran reste monté sous la pile de navigation)
+  useFocusEffect(
+    useCallback(() => {
+      let active = true;
+      getScores().then((scores) => {
+        if (active) setBestScore(scores?.['test'] ?? 0);
+      });
+      return () => {
+        active = false;
+      };
+    }, [])
+  );
 
   return (
     <Container>
