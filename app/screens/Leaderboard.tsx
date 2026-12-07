@@ -9,9 +9,9 @@ import {
   View,
 } from 'react-native';
 
-import { rankedApi, type LeaderboardEntry, type Me } from '~/app/ranked/api';
-import { loadIdentity } from '~/app/ranked/identityStore';
-import { describeError } from '~/app/ranked/messages';
+import { rankedApi, type LeaderboardEntry, type Me } from '~/src/ranked/api';
+import { loadIdentity } from '~/src/ranked/identityStore';
+import { describeError } from '~/src/ranked/messages';
 import { Container } from '~/components/Container';
 
 /** Classement global (top 50) : pseudo, record, rang. Public, sans identifiant. */

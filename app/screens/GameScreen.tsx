@@ -11,10 +11,10 @@ import {
   Animated,
 } from 'react-native';
 
-import { saveScore, getScores } from '../utils/scoreManager';
+import { saveScore, getScores } from '~/src/utils/scoreManager';
 
-import blocsData from '~/app/data/bloc';
-import toolsData from '~/app/data/tools';
+import blocsData from '~/src/data/bloc';
+import toolsData from '~/src/data/tools';
 import { Container } from '~/components/Container';
 import { Countdown } from '~/components/Countdown';
 

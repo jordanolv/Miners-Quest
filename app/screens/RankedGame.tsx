@@ -10,18 +10,18 @@ import {
   View,
 } from 'react-native';
 
-import { saveScore } from '../utils/scoreManager';
+import { saveScore } from '~/src/utils/scoreManager';
 
-import blocsData from '~/app/data/bloc';
-import toolsData from '~/app/data/tools';
-import { rankedApi, ApiError, type Run, type SubmitResult } from '~/app/ranked/api';
+import blocsData from '~/src/data/bloc';
+import toolsData from '~/src/data/tools';
+import { rankedApi, ApiError, type Run, type SubmitResult } from '~/src/ranked/api';
 import {
   clearIdentity,
   loadIdentity,
   saveIdentity,
   type Identity,
-} from '~/app/ranked/identityStore';
-import { describeError } from '~/app/ranked/messages';
+} from '~/src/ranked/identityStore';
+import { describeError } from '~/src/ranked/messages';
 import { Container } from '~/components/Container';
 import {
   MIN_TAP_GAP_MS,

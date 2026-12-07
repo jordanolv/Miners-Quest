@@ -1,12 +1,12 @@
-import { forwardRef } from 'react';
-import { StyleSheet, Text, TouchableOpacity, TouchableOpacityProps, View } from 'react-native';
+import { forwardRef, type ComponentRef } from 'react';
+import { StyleSheet, Text, TouchableOpacity, TouchableOpacityProps } from 'react-native';
 
 type ButtonProps = {
   onPress?: TouchableOpacityProps['onPress'];
   title?: string;
 } & TouchableOpacityProps;
 
-export const Button = forwardRef<View, ButtonProps>(({ onPress, title }, ref) => {
+export const Button = forwardRef<ComponentRef<typeof TouchableOpacity>, ButtonProps>(({ onPress, title }, ref) => {
   return (
     <TouchableOpacity ref={ref} style={styles.button} onPress={onPress}>
       <Text style={styles.buttonText}>{title}</Text>

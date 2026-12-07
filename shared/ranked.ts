@@ -15,10 +15,10 @@ export const WRONG_TAP_PENALTY = 1;
 export const MIN_TAP_GAP_MS = 30;
 /** Nombre maximal de taps d'un journal (≈ 10 s / 30 ms = 333, plus une marge). */
 export const MAX_TAPS = 400;
-/** Outils : 1 pioche, 2 hache, 3 pelle, 4 houe (voir app/data/tools.js). */
+/** Outils : 1 pioche, 2 hache, 3 pelle, 4 houe (voir src/data/tools.js). */
 export const TOOL_IDS = [1, 2, 3, 4] as const;
 /**
- * Outil attendu pour chaque type de bloc, dans l'ordre de app/data/bloc.js
+ * Outil attendu pour chaque type de bloc, dans l'ordre de src/data/bloc.js
  * (dirt, haybale, stone, sand, wood). Un test vérifie la cohérence avec ce fichier.
  */
 export const BLOC_TOOL_IDS = [3, 4, 1, 3, 2] as const;
@@ -35,7 +35,7 @@ export function hash32(seed: number, index: number): number {
   return h >>> 0;
 }
 
-/** Indice du type de bloc (dans app/data/bloc.js) à la position `index` : pas de limite de blocs. */
+/** Indice du type de bloc (dans src/data/bloc.js) à la position `index` : pas de limite de blocs. */
 export function blocIndexAt(seed: number, index: number): number {
   return hash32(seed, index) % BLOC_TOOL_IDS.length;
 }
