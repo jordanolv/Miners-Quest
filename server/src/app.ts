@@ -148,7 +148,7 @@ export function createApp(deps: Deps) {
     const client = await pool.connect();
     try {
       await client.query('BEGIN');
-      // Verrou par joueur : sérialise les émissions concurrentes du même joueur.
+      // Verrou par joueur (1er dans l'ordre joueur → manche, voir /submit) : sérialise les émissions.
       await client.query('SELECT 1 FROM players WHERE id = $1 FOR UPDATE', [player.id]);
       const issuedAt = new Date(now());
       const last = await client.query(
@@ -193,6 +193,10 @@ export function createApp(deps: Deps) {
     const client = await pool.connect();
     try {
       await client.query('BEGIN');
+      // Ordre de verrouillage COMMUN à /runs et /submit : joueur d'abord, puis manche. Sans cela, une
+      // soumission (verrou manche, puis clé étrangère vers le joueur lors du 1er record) et une émission
+      // (verrou joueur, puis mise à jour des manches) s'interbloquent (Postgres 40P01 → 500).
+      await client.query('SELECT 1 FROM players WHERE id = $1 FOR UPDATE', [player.id]);
       // Verrou de ligne : deux soumissions simultanées de la même manche se sérialisent.
       const { rows } = await client.query(
         'SELECT id, seed, rules_version, issued_at, status FROM runs WHERE id = $1 AND player_id = $2 FOR UPDATE',
@@ -262,7 +266,11 @@ export function createApp(deps: Deps) {
   // --- Données publiques : pseudo, record, rang. Aucun identifiant ni secret. ----
   app.get('/leaderboard', async (c) => {
     if (!limits.read.take(clientIp(c))) return c.json({ error: 'rate_limited' }, 429);
-    const limit = Math.min(LEADERBOARD_LIMIT, Math.max(1, Number(c.req.query('limit') ?? LEADERBOARD_LIMIT) || LEADERBOARD_LIMIT));
+    // Entier borné strict (pas de 1.5, 1e2, ' 1', négatif, vide…) : sinon 400, jamais un 500 Postgres.
+    const rawLimit = c.req.query('limit');
+    if (rawLimit !== undefined && !/^[0-9]{1,3}$/.test(rawLimit)) return c.json({ error: 'invalid_limit' }, 400);
+    const limit = rawLimit === undefined ? LEADERBOARD_LIMIT : Number(rawLimit);
+    if (limit < 1 || limit > LEADERBOARD_LIMIT) return c.json({ error: 'invalid_limit' }, 400);
     const { rows } = await pool.query(
       `SELECT p.pseudo, b.best,
               row_number() OVER (ORDER BY b.best DESC, b.achieved_at ASC, b.player_id ASC) AS rank

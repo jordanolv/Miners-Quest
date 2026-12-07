@@ -32,7 +32,7 @@ app (Expo web + iOS/Android) ──HTTPS──> API TypeScript (Hono, server/) �
 | `POST /players` `{pseudo}` | – (5/min/IP) | crée un joueur → `{playerId, pseudo, secret}` (secret renvoyé **une seule fois**) ; 409 `pseudo_taken` |
 | `POST /runs` | Bearer | émet `{runId, seed, rulesVersion, durationMs}` ; ≥ 3 s entre deux émissions par joueur ; l'ancienne manche en cours expire |
 | `POST /runs/:id/submit` `{taps}` | Bearer | rejoue, **recalcule le score**, met à jour le record (max) → `{score, correct, wrong, best, rank}` |
-| `GET /leaderboard?limit=` | – | top 50 : `{rank, pseudo, best}` (rien d'autre) |
+| `GET /leaderboard?limit=` | – | top 50 : `{rank, pseudo, best}` (rien d'autre) ; `limit` = entier 1–50, sinon `400 invalid_limit` |
 | `GET /me` | Bearer | `{pseudo, best, rank}` |
 
 Authentification : `Authorization: Bearer <playerId>.<secret>` ; le serveur ne stocke que `SHA-256(secret)`
@@ -40,6 +40,7 @@ Authentification : `Authorization: Bearer <playerId>.<secret>` ; le serveur ne s
 
 ## Validation serveur et invariants
 - Score **jamais lu du client** (un champ `score` est refusé) : rejeu du journal sur la graine émise.
+- **Ordre de verrouillage commun** `joueur → manche` pour `/runs` et `/submit` (évite l'interblocage Postgres 40P01 entre une émission et le premier record d'une soumission) ; couvert par des tests de régression.
 - Une manche = une soumission : verrou de ligne (`SELECT … FOR UPDATE`) dans une transaction ; deux
   soumissions simultanées → une seule réussit, l'autre 409 (testé). Une manche rejetée ou expirée est consommée.
 - **Fenêtre courte** : soumission ≤ 10 s + 5 s après l'émission, sinon 410. Un journal ne peut pas
@@ -80,7 +81,7 @@ Authentification : `Authorization: Bearer <playerId>.<secret>` ; le serveur ne s
 ## Développer et tester (sans rien installer ni déployer)
 ```bash
 cd server && npm ci
-npm test            # démarre un vrai Postgres embarqué jetable (aucune installation), 36 tests
+npm test            # démarre un vrai Postgres embarqué jetable (aucune installation), 39 tests
 npm run typecheck
 npm run dev:disposable   # API sur :8787 avec Postgres jetable, pour le client (CORS_ORIGINS=… si besoin)
 # puis, à la racine : EXPO_PUBLIC_API_URL=http://localhost:8787 npx expo start --web
@@ -91,7 +92,7 @@ Variante Docker : `export MQ_TEST_PASSWORD=$(openssl rand -hex 12)`, `docker com
 ## Futur déploiement Dokploy (NON fait ici : aucun service créé, aucun DNS, aucun secret)
 1. Choisir un **domaine HTTPS** pour l'API (nécessaire pour iOS/Android ; `traefik.me` est en HTTP seulement) et créer l'enregistrement DNS.
 2. Dokploy → nouveau projet → **Compose** depuis ce dépôt, fichier `server/docker-compose.dokploy.yml`
-   (le contexte de build est la racine du dépôt). Variables : `POSTGRES_PASSWORD` (généré, secret),
+   (le contexte de build est la racine du dépôt). Variables : `POSTGRES_PASSWORD` (généré, secret, **compatible URL** — ex. `openssl rand -hex 24` — car inséré tel quel dans `DATABASE_URL`),
    `CORS_ORIGINS` (origine du site web si publié), `TRUST_PROXY=1` déjà fixé.
    Alternative : application Dockerfile `server/Dockerfile` (context path `.`) + base Postgres gérée par Dokploy,
    `DATABASE_URL` pointant sur son hôte interne.

@@ -250,7 +250,7 @@ describe('API classement', () => {
     expect(((await lim.json()) as { entries: unknown[] }).entries).toHaveLength(1);
   });
 
-  it('égalité parfaite (même score, même instant) : même rang dans le classement, /me et la soumission', async () => {
+  it('égalité parfaite (même score, même instant) : même rang dans le classement et /me', async () => {
     const a = app();
     const players: Player[] = [];
     for (const name of ['Tie_B', 'Tie_A', 'Tie_C']) players.push(await register(a, name));
@@ -268,6 +268,76 @@ describe('API classement', () => {
       const me = (await (await a.request('/me', { headers: auth(p) })).json()) as { rank: number };
       expect(me.rank).toBe(board.entries.find((e) => e.pseudo === p.pseudo)!.rank);
     }
+  });
+
+  it('limit du classement : entier 1..50 uniquement, sinon 400 invalid_limit (jamais 500)', async () => {
+    const a = app();
+    for (const bad of ['1.5', '0', '-1', '51', '1e2', 'abc', '', '%201', '1%20', '99999999999999999999', '0x10', '1,5', '١٢']) {
+      const res = await a.request(`/leaderboard?limit=${bad}`);
+      expect([bad, res.status]).toEqual([bad, 400]);
+      expect(await res.json()).toEqual({ error: 'invalid_limit' });
+    }
+    for (const good of ['1', '50', '007']) {
+      expect([good, (await a.request(`/leaderboard?limit=${good}`)).status]).toEqual([good, 200]);
+    }
+    expect((await a.request('/leaderboard')).status).toBe(200);
+  });
+
+  it('verrouillage : une émission qui tient le verrou joueur ne bloque pas en interblocage une soumission (premier record)', async () => {
+    const a = app();
+    const p = await register(a, 'Locker');
+    const run = await newRun(a, p);
+    clock += 6_000;
+    // Simule une émission en cours : transaction externe qui détient le verrou joueur.
+    const issuing = await pool.connect();
+    try {
+      await issuing.query('BEGIN');
+      await issuing.query('SELECT 1 FROM players WHERE id = $1 FOR UPDATE', [p.playerId]);
+      const submit = post(a, `/runs/${run.runId}/submit`, { taps: perfect(run.seed, 20) }, auth(p));
+      // On attend qu'une requête soit réellement bloquée sur un verrou Postgres.
+      for (let i = 0; i < 100; i++) {
+        const { rows } = await pool.query(
+          "SELECT count(*)::int AS n FROM pg_stat_activity WHERE wait_event_type = 'Lock' AND datname = current_database()"
+        );
+        if (rows[0].n > 0) break;
+        await new Promise((r) => setTimeout(r, 20));
+      }
+      // … puis l'émission fait ses mises à jour de manches : ne doit PAS s'interbloquer avec la soumission.
+      await issuing.query("UPDATE runs SET status = 'expired' WHERE player_id = $1 AND status = 'issued'", [p.playerId]);
+      await issuing.query('COMMIT');
+      const res = await submit;
+      expect([200, 409]).toContain(res.status); // l'émission a expiré la manche : 409 attendu, surtout pas 500
+      expect(res.status).toBe(409);
+    } finally {
+      await issuing.query('ROLLBACK').catch(() => undefined);
+      issuing.release();
+    }
+  });
+
+  it('verrouillage : émissions et premières soumissions concurrentes de nombreux joueurs → jamais de 500', async () => {
+    const a = app();
+    const players: Player[] = [];
+    const runs: { runId: string; seed: number }[] = [];
+    for (let i = 0; i < 12; i++) {
+      const p = await register(a, `Conc_${i}`);
+      players.push(p);
+      nextSeed = 500 + i;
+      const res = await post(a, '/runs', {}, auth(p)); // 1re manche du joueur : pas d'intervalle à respecter
+      expect(res.status).toBe(201);
+      runs.push((await res.json()) as { runId: string; seed: number });
+    }
+    clock += 6_000;
+    const outcomes = await Promise.all(
+      players.flatMap((p, i) => [
+        Promise.resolve(post(a, `/runs/${runs[i].runId}/submit`, { taps: perfect(runs[i].seed, 15) }, auth(p))).then((r) => ['submit', r.status] as const),
+        Promise.resolve(post(a, '/runs', {}, auth(p))).then((r) => ['runs', r.status] as const),
+      ])
+    );
+    for (const [kind, status] of outcomes) {
+      expect(status, kind).not.toBe(500);
+      expect(kind === 'runs' ? [201] : [200, 409]).toContain(status);
+    }
+    expect(outcomes.filter(([k]) => k === 'runs').every(([, s]) => s === 201)).toBe(true);
   });
 
   it('/me : rang du joueur, 401 sans jeton', async () => {

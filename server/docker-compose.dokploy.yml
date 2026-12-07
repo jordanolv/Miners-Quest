@@ -2,7 +2,8 @@
 # Les variables sont à saisir dans l'onglet Environment de Dokploy ; `:?` fait échouer le démarrage
 # si POSTGRES_PASSWORD est absent. Le domaine HTTPS (Traefik + Let's Encrypt) se configure dans
 # Dokploy (onglet Domains → service `api`, port 8787) après création du DNS. Contexte de build :
-# racine du dépôt (voir docs/classement.md).
+# racine du dépôt (voir docs/classement.md). POSTGRES_PASSWORD est inséré tel quel dans DATABASE_URL :
+# choisir un secret compatible URL (ex. hexadécimal : openssl rand -hex 24).
 services:
   api:
     build:
